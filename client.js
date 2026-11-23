@@ -261,10 +261,7 @@ window.__ModuleLoader__.load({
       'ai.send': ['发送', 'Send'],
       'ai.thinking': ['AI 正在思考…', 'AI is thinking…'],
       'ai.emptyTitle': ['从当前数据库开始', 'Start with the current database'],
-      'ai.emptyText': ['描述你想查询或修改的内容。AI 会读取当前库的结构和少量样例值；只读查询自动执行，写入需确认。', 'Describe what you want to query or change. The AI reads the current schema and a few sample values; reads run automatically and writes need confirmation.'],
-      'ai.suggestion.tables': ['列出当前数据库的表', 'List tables in this database'],
-      'ai.suggestion.rows': ['查看当前表的前 100 行', 'Show the first 100 rows'],
-      'ai.suggestion.design': ['帮我设计一张用户表', 'Design a users table'],
+      'ai.emptyText': ['描述你想查询或修改的内容。AI 会读取当前库的结构；只读查询自动执行，写入需确认。', 'Describe what you want to query or change. The AI reads the current schema; reads run automatically and writes need confirmation.'],
       'ai.composerHint': ['Enter 发送 · Shift+Enter 换行', 'Enter to send · Shift+Enter for a new line'],
       'ai.openPanel': ['打开 DshDataCat', 'Open DshDataCat'],
       'ai.noSource': ['先选择一个数据源和数据库，AI 才能读取结构并生成查询。', 'Choose a data source and database so the AI can read the schema.'],
@@ -3600,12 +3597,6 @@ window.__ModuleLoader__.load({
       const sourceName = state.source?.name || '';
       const canSend = Boolean(state.sourceId && state.database && !ai.busy);
       const model = ai.model || ai.provider;
-      const suggestions = [
-        t('ai.suggestion.tables'),
-        t('ai.suggestion.rows'),
-        t('ai.suggestion.design')
-      ];
-
       return h('div', { ref: rootRef, className: 'dc-ai-root' },
         h('div', {
           ref: cardRef,
@@ -3684,17 +3675,7 @@ window.__ModuleLoader__.load({
           ai.messages.length === 0 ? h('div', { className: 'dc-ai-welcome' },
             h('div', { className: 'dc-ai-welcome-icon' }, h(Icon, { name: 'sparkles', size: 21 })),
             h('strong', null, t('ai.emptyTitle')),
-            h('p', null, t('ai.emptyText')),
-            h('div', { className: 'dc-ai-suggestions' },
-              suggestions.map((text, index) => h('button', {
-                key: index,
-                type: 'button',
-                className: 'dc-ai-suggestion',
-                onClick: () => {
-                  actions.setAiDraft(text);
-                  inputRef.current?.focus();
-                }
-              }, h(Icon, { name: index === 0 ? 'table' : index === 1 ? 'columns' : 'sparkles', size: 14 }), h('span', null, text))))) : null,
+            h('p', null, t('ai.emptyText'))) : null,
           ai.messages.map(message => message.role === 'system'
             ? h('div', { key: message.id, className: 'dc-ai-system-event', role: 'status' },
               h('div', { className: 'dc-ai-system-icon' }, h(Icon, { name: 'alert', size: 14 })),
@@ -4264,16 +4245,11 @@ window.__ModuleLoader__.load({
 .dc-ai-no-context strong{font-weight:500;color:var(--dsw-alias-label-primary)}
 .dc-ai-no-context span{font-size:9.5px;color:var(--dsw-alias-label-tertiary)}
 .dc-ai-messages{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;background:var(--dsw-alias-bg-base)}
-.dc-ai-messages-empty{justify-content:center}
-.dc-ai-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 4px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:17px;max-width:360px;margin:0 auto}
-.dc-ai-welcome-icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent),color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent));color:var(--dsw-alias-brand-primary);border:.5px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 20%,transparent);margin-bottom:2px}
+.dc-ai-messages-empty{justify-content:flex-start;padding-top:clamp(26px,9vh,72px)}
+.dc-ai-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:0 10px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:17px;max-width:320px;margin:0 auto}
+.dc-ai-welcome-icon{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent),color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent));color:var(--dsw-alias-brand-primary);border:.5px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 20%,transparent);margin-bottom:2px}
 .dc-ai-welcome strong{font-size:14px;color:var(--dsw-alias-label-primary);font-weight:600;line-height:20px}
 .dc-ai-welcome p{margin:0;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:16px}
-.dc-ai-suggestions{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:8px;text-align:start}
-.dc-ai-suggestion{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:.5px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;text-align:start;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
-.dc-ai-suggestion svg{color:var(--dsw-alias-label-tertiary);flex:none}
-.dc-ai-suggestion:hover{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,var(--dsw-alias-border-l2));background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-.dc-ai-suggestion:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);outline-offset:1px}
 .dc-ai-msg{display:flex;flex-direction:column;gap:4px;max-width:94%;min-width:0}
 .dc-ai-msg-user{align-self:flex-end;align-items:flex-end}
 .dc-ai-msg-assistant{align-self:flex-start;align-items:flex-start;max-width:100%;width:100%}

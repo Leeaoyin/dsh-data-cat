@@ -209,7 +209,7 @@ http://localhost:9200
   ```
 
   默认 `DSH_HOME` 为 `~/.dsh`。
-- 密码和 URL 中的凭据作为不透明记录存入 DSH 凭据服务（`ctx.credentials`），引用格式为 `dshcat/<source-id>`。`datasources.json` 只保留引用，不再包含明文密码；旧版明文密码会在首次加载时迁移并从 JSON 文件移除。
+- 密码和 URL 中的凭据作为不透明记录存入 DSH 凭据服务（`ctx.credentials`），引用格式为 `dshcat/<credential-id>`。credential id 由数据源 id 派生，始终满足 DSH key 语法：以数字开头的 UUID 会加 `d-` 前缀（例如 `dshcat/d-0adb74b5-...`）。`datasources.json` 只保留引用，不再包含明文密码；旧版明文密码会在首次加载时迁移并从 JSON 文件移除。
 - 凭据本地 provider 仍会写入当前系统用户可读的文件（通常是 `~/.dsh/.credentials.yaml`）。这一步解决的是密码不散落在插件数据、不会随配置同步泄漏；它不是对同用户恶意进程的隔离。
 - 浏览器只拿到脱敏后的数据源信息和 `hasPassword` 状态，拿不到密码或凭据值。
 - AI 默认只接收 schema；`aiSampleData` 需显式开启，并且敏感列名会被脱敏。Redis 键值预览和 Elasticsearch 样本文档遵循同一策略。
@@ -262,7 +262,7 @@ dshcat/
 ├── img/                    README 展示截图
 ├── icon.svg                侧栏图标
 ├── cordis.patch.yml        DSH bundle 插入点
-├── scripts/check.mjs       全量 JavaScript 语法检查
+├── scripts/                全量语法检查和凭据 key 修复工具
 ├── tests/                  安全边界、表格层与待提交编辑测试
 ├── package.json
 ├── LICENSE                 MIT 许可证
@@ -315,6 +315,24 @@ pnpm test
 - 尚未提供 testcontainers 四引擎集成测试；当前提交的是单元级安全测试。
 
 ## 常见问题
+
+### 升级后 Harness 无法启动（credential key 报错）
+
+旧版 DshDataCat 使用 `dshcat/<source-uuid>` 作为凭据 key。新版 DSH 会校验 key 的每一段必须匹配 `^[a-z][a-z0-9-]*$`；以数字开头的 UUID 会让 credentials provider 加载失败，进而导致整个 Harness 无法启动。
+
+停止 DeepSeek Harness，在插件目录执行：
+
+```sh
+pnpm repair-credentials
+```
+
+或：
+
+```sh
+node scripts/repair-credentials.mjs
+```
+
+脚本只会重写 `dshcat/` 开头的 key 行，不改动密码内容，并会为 `.credentials.yaml` 创建带时间戳的备份。成功后再启动 Harness。
 
 ### Redis 连接失败 / `ECONNREFUSED`
 

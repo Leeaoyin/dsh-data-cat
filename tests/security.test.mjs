@@ -8,7 +8,9 @@ import { PostgresAdapter } from '../lib/adapters/postgresql.js';
 import {
   classifyRisk, protectedDatabaseDrop, protectedSchemaDrop, splitStatements
 } from '../lib/sql.js';
-import { DEFAULT_POLICY, normalizePolicy, SourceStore } from '../lib/store.js';
+import {
+  credentialKeyFor, DEFAULT_POLICY, normalizePolicy, SourceStore
+} from '../lib/store.js';
 
 function fakeCredentials() {
   const records = new Map();
@@ -136,6 +138,47 @@ test('datasource passwords move to ctx.credentials and never reach JSON', async 
     await reloaded.save({ id: source.id, kind: 'mysql', url: 'mysql://user@localhost:3306/app', clearPassword: true });
     assert.equal(credentials.records.size, 0);
     assert.equal(reloaded.list()[0].hasPassword, false);
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test('credential keys always use the DSH key grammar', () => {
+  assert.equal(credentialKeyFor('0adb74b5-77fb-4033-8313-c9f02f7f654b'), 'dshcat/d-0adb74b5-77fb-4033-8313-c9f02f7f654b');
+  assert.equal(credentialKeyFor('e1221f0a-61b6-48c3-8a47-0d26bfb8278b'), 'dshcat/e1221f0a-61b6-48c3-8a47-0d26bfb8278b');
+  assert.equal(credentialKeyFor('D-ABC'), 'dshcat/d-abc');
+  assert.match(credentialKeyFor('0adb74b5-77fb-4033-8313-c9f02f7f654b').slice('dshcat/'.length), /^[a-z][a-z0-9-]*$/);
+});
+
+test('legacy raw-id credential records migrate to the validated key', async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), 'dshdata-key-migration-'));
+  process.env.DSH_HOME = home;
+  try {
+    const directory = path.join(home, 'dshcat');
+    await mkdir(directory, { recursive: true });
+    const sourceId = '0adb74b5-77fb-4033-8313-c9f02f7f654b';
+    await writeFile(path.join(directory, 'datasources.json'), JSON.stringify({
+      version: 2,
+      sources: [{
+        id: sourceId,
+        kind: 'mysql',
+        name: 'legacy-key',
+        url: 'mysql://localhost:3306/app',
+        username: 'root',
+        database: 'app',
+        policy: DEFAULT_POLICY
+      }]
+    }), 'utf8');
+    const credentials = fakeCredentials();
+    credentials.records.set(`dshcat/${sourceId}`, {
+      kind: 'grant',
+      payload: { password: 'legacy-password' }
+    });
+    const store = new SourceStore({ credentials });
+    await store.load();
+    assert.equal(store.get(sourceId).password, 'legacy-password');
+    assert.equal(credentials.records.has(`dshcat/${sourceId}`), false);
+    assert.equal(credentials.records.has(`dshcat/d-${sourceId}`), true);
   } finally {
     await rm(home, { recursive: true, force: true });
   }

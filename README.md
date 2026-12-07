@@ -210,7 +210,7 @@ For DSH Web or a manually managed profile, use **Plugins → Add plugin** and se
 
   `DSH_HOME` defaults to `~/.dsh`.
 
-- Passwords and URL credentials are stored as opaque records in the DSH credential store (`ctx.credentials`), addressed as `dshcat/<source-id>`. `datasources.json` contains only the source reference, never a plaintext password. Legacy passwords are migrated on the first load and removed from the JSON file.
+- Passwords and URL credentials are stored as opaque records in the DSH credential store (`ctx.credentials`), addressed as `dshcat/<credential-id>`. The credential id is derived from the source id and always satisfies the DSH key grammar: a UUID beginning with a digit gets a `d-` prefix (for example `dshcat/d-0adb74b5-...`). `datasources.json` contains only the source reference, never a plaintext password. Legacy passwords are migrated on the first load and removed from the JSON file.
 - The credentials local provider still writes a same-user-readable file (typically `~/.dsh/.credentials.yaml`). This moves secrets out of plugin data and prevents accidental sync/commit leaks; it is not protection against malware running as the same operating-system user.
 - The browser receives sanitized source metadata plus a `hasPassword` status; it never receives the password or the credential value.
 - AI requests use schema-only context by default. Enabling `aiSampleData` is explicit, and sensitive fields are masked by column name before leaving the Host. Redis key/value previews and Elasticsearch sample documents follow the same policy.
@@ -263,7 +263,7 @@ dshcat/
 ├── img/                    README screenshots
 ├── icon.svg                Sidebar icon
 ├── cordis.patch.yml        DSH bundle insertion point
-├── scripts/check.mjs       Syntax check for all JavaScript files
+├── scripts/                Syntax check and credential-key repair utility
 ├── tests/                  Node tests for safety, table layer, and staged edits
 ├── package.json
 ├── LICENSE                 MIT license
@@ -316,6 +316,24 @@ Before committing:
 - There are no testcontainers-backed four-engine integration tests yet; the committed suite is unit-level.
 
 ## Troubleshooting
+
+### Harness refuses to start after an upgrade (credential-key error)
+
+Older DshDataCat versions stored records as `dshcat/<source-uuid>`. New DSH releases validate each key segment against `^[a-z][a-z0-9-]*$`; a UUID beginning with a digit makes the whole credentials provider fail to load, which in turn prevents the Harness from starting.
+
+Stop DeepSeek Harness and run this from the plugin directory:
+
+```sh
+pnpm repair-credentials
+```
+
+or:
+
+```sh
+node scripts/repair-credentials.mjs
+```
+
+The script only rewrites `dshcat/` key lines, keeps the secret payload unchanged, and creates a timestamped backup of `.credentials.yaml`. Start the Harness again after it reports success.
 
 ### Redis connection refused / `ECONNREFUSED`
 

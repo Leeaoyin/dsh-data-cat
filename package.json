@@ -22,7 +22,8 @@
   },
   "scripts": {
     "check": "node scripts/check.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "repair-credentials": "node scripts/repair-credentials.mjs"
   },
   "exports": {
     ".": "./index.js",
@@ -35,6 +36,7 @@
     "client.js",
     "lib/**/*.js",
     "cordis.patch.yml",
+    "scripts/*.mjs",
     "locale/*.json",
     "icon.svg",
     "img/*",

@@ -3741,27 +3741,24 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dc-ai-msg-text dc-thinking' }, h(Spinner, { size: 13 }), t('ai.thinking'))) : null,
           ai.error ? h('div', { className: 'dc-inline-error dc-ai-inline-error' }, h(Icon, { name: 'alert', size: 14 }), h('span', null, ai.error)) : null),
         h('div', { className: 'dc-ai-compose' },
-          h('textarea', {
-            ref: inputRef,
-            className: 'dc-ai-input',
-            value: draft,
-            rows: 2,
-            placeholder: t('ai.placeholderFull'),
-            'aria-label': t('ai.placeholder'),
-            title: t('ai.composerHint'),
-            disabled: ai.busy,
-            onChange: event => actions.setAiDraft(event.target.value),
-            onKeyDown: event => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) {
-                event.preventDefault();
-                send();
+          h('div', { className: 'dc-ai-input-shell' },
+            h('textarea', {
+              ref: inputRef,
+              className: 'dc-ai-input',
+              value: draft,
+              rows: 2,
+              placeholder: t('ai.placeholderFull'),
+              'aria-label': t('ai.placeholder'),
+              title: t('ai.composerHint'),
+              disabled: ai.busy,
+              onChange: event => actions.setAiDraft(event.target.value),
+              onKeyDown: event => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) {
+                  event.preventDefault();
+                  send();
+                }
               }
-            }
-          }),
-          h('div', { className: 'dc-ai-compose-foot' },
-            h('span', { className: 'dc-ai-context-label' }, state.sourceId && state.database
-              ? t('ai.contextLabel', { source: sourceName, database: state.database })
-              : noContextTitle),
+            }),
             h(Button, {
               kind: 'primary',
               size: 'sm',
@@ -3770,7 +3767,11 @@ window.__ModuleLoader__.load({
               title: t('ai.send'),
               onClick: send,
               disabled: !canSend || !draft.trim()
-            }, ai.busy ? h(Spinner, { size: 13 }) : h(Icon, { name: 'send', size: 15 })))),
+            }, ai.busy ? h(Spinner, { size: 13 }) : h(Icon, { name: 'send', size: 15 }))),
+          h('div', { className: 'dc-ai-compose-foot' },
+            h('span', { className: 'dc-ai-context-label' }, state.sourceId && state.database
+              ? t('ai.contextLabel', { source: sourceName, database: state.database })
+              : noContextTitle))),
         ['nw', 'ne', 'sw', 'se'].map(direction => h('div', {
           key: direction,
           className: `dc-ai-resize dc-ai-resize-${direction}`,
@@ -4321,13 +4322,15 @@ window.__ModuleLoader__.load({
 .dc-plan-warning-danger{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}
 .dc-plan-warning-danger svg{color:var(--dsw-alias-state-error-primary)}
 .dc-plan-actions{display:flex;align-items:center;gap:5px;padding:6px 9px;border-top:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
-.dc-ai-compose{flex:none;border-top:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);padding:10px 12px 11px}
-.dc-ai-input{display:block;width:100%;min-height:60px;max-height:120px;resize:none;border:.5px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);padding:8px 10px;font-size:11.5px;line-height:18px;outline:none}
-.dc-ai-input:hover{border-color:var(--dsw-alias-border-l2)}
-.dc-ai-input:focus{border-color:var(--dsw-focus-ring-color);box-shadow:0 0 0 1px var(--dsw-focus-ring-color)}
-.dc-ai-compose-foot{display:flex;align-items:center;gap:8px;margin-top:7px}
+.dc-ai-compose{flex:none;border-top:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);padding:10px 12px 10px}
+.dc-ai-input-shell{position:relative;display:flex;align-items:stretch;border:.5px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-base);transition:border-color .12s,box-shadow .12s}
+.dc-ai-input-shell:hover{border-color:var(--dsw-alias-border-l2)}
+.dc-ai-input-shell:focus-within{border-color:var(--dsw-focus-ring-color);box-shadow:0 0 0 1px var(--dsw-focus-ring-color)}
+.dc-ai-input{display:block;width:100%;min-height:62px;max-height:132px;resize:none;border:0;border-radius:14px;background:transparent;color:var(--dsw-alias-label-primary);padding:9px 46px 12px 11px;font-size:11.5px;line-height:18px;outline:none}
+.dc-ai-input:disabled{opacity:.7}
+.dc-ai-compose-foot{display:flex;align-items:center;gap:8px;margin-top:6px;min-height:14px}
 .dc-ai-context-label{flex:1;min-width:0;font-size:9.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dc-ai-send{width:30px;height:30px;min-width:30px;padding:0;border-radius:50%;flex:none}
+.dc-ai-send{position:absolute;right:8px;bottom:8px;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;padding:0;border-radius:50%;flex:none;box-shadow:0 1px 2px color-mix(in srgb,var(--dsw-alias-label-primary) 12%,transparent)}
 .dc-ai-send .dc-spinner{border-color:color-mix(in srgb,var(--dsw-alias-label-primary-foreground) 35%,transparent);border-top-color:var(--dsw-alias-label-primary-foreground)}
 html[data-platform='darwin'] .dc-header{padding-top:calc(10px + var(--dsh-frame-top-clearance,0px))}
 @keyframes dc-spin{to{transform:rotate(360deg)}}

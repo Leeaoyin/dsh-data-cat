@@ -401,7 +401,7 @@ window.__ModuleLoader__.load({
       }, paths.map((d, index) => h('path', { key: index, d })));
     }
 
-    /** The sidebar icon: a database cylinder with small cat ears. */
+    /** The sidebar mark: the cat resting on a database stack, matching icon.png. */
     function SidebarIcon({ size = 16, active = false }) {
       const color = active ? 'var(--dsw-alias-brand-primary)' : 'currentColor';
       return h('svg', {
@@ -413,11 +413,28 @@ window.__ModuleLoader__.load({
         'aria-hidden': 'true',
         focusable: 'false'
       },
-      h('path', { d: 'M4.6 6.7 6.9 2.8 9.1 5.6Z', fill: 'currentColor', opacity: 0.85 }),
-      h('path', { d: 'M14.9 5.6 17.1 2.8 19.4 6.7Z', fill: 'currentColor', opacity: 0.85 }),
-      h('path', { d: 'M4.5 7c0-1.5 3.4-2.7 7.5-2.7s7.5 1.2 7.5 2.7v11c0 1.5-3.4 2.7-7.5 2.7S4.5 19.5 4.5 18Z', stroke: 'currentColor', strokeWidth: 1.7 }),
-      h('ellipse', { cx: 12, cy: 7, rx: 7.5, ry: 2.7, stroke: 'currentColor', strokeWidth: 1.7 }),
-      h('path', { d: 'M4.5 12.3c0 1.5 3.4 2.7 7.5 2.7s7.5-1.2 7.5-2.7', stroke: 'currentColor', strokeWidth: 1.3, opacity: 0.55 }));
+      h('g', {
+        stroke: 'currentColor',
+        strokeWidth: 1.45,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round'
+      },
+      h('path', { d: 'M5.4 8.1 6.6 4.1 9.4 6.2' }),
+      h('path', { d: 'M14.6 6.2 17.4 4.1 18.6 8.1' }),
+      h('path', { d: 'M4.7 9.1c0-2 3.2-3.4 7.3-3.4s7.3 1.4 7.3 3.4c0 2.6-3.2 4.1-7.3 4.1S4.7 11.7 4.7 9.1Z' }),
+      h('path', { d: 'M8.5 9.3c.4.5.9.8 1.4.8M14.1 10.1c.5 0 1-.3 1.4-.8' }),
+      h('path', { d: 'M12 10.2v.6M10.8 11.4c.4.4.8.6 1.2.6s.8-.2 1.2-.6' }),
+      h('path', { d: 'M6.2 10.8h1.9M15.9 10.8h1.9M6.2 12.3h1.9M15.9 12.3h1.9' }),
+      h('ellipse', { cx: 12, cy: 14.4, rx: 7.2, ry: 2.2 }),
+      h('path', { d: 'M4.8 17.3c0 1.2 3.2 2.2 7.2 2.2s7.2-1 7.2-2.2' }),
+      h('path', { d: 'M4.8 20.1c0 1.2 3.2 2.2 7.2 2.2s7.2-1 7.2-2.2' }),
+      h('path', { d: 'M19.2 14.4v5.7' }),
+      h('path', { d: 'M19.2 15.3c2.3 0 3.3 1.4 3.3 3.1 0 2.2-1.8 3.8-4.2 3.8' })),
+      h('path', {
+        d: 'M20.9 3.1l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6Z',
+        fill: 'currentColor',
+        stroke: 'none'
+      }));
     }
 
     // ---------------------------------------------------------------------

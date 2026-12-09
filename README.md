@@ -261,7 +261,7 @@ dshcat/
 ├── client.js               Web client bundle (UI, store, SQL editor, AI panel)
 ├── locale/                 Plugin-list metadata (English and Chinese)
 ├── img/                    README screenshots
-├── icon.svg                Sidebar icon
+├── icon.png                Sidebar icon
 ├── cordis.patch.yml        DSH bundle insertion point
 ├── scripts/                Syntax check and credential-key repair utility
 ├── tests/                  Node tests for safety, table layer, and staged edits

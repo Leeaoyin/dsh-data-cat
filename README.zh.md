@@ -260,7 +260,7 @@ dshcat/
 ├── client.js                Web 客户端 bundle（UI、store、SQL 编辑器、AI 面板）
 ├── locale/                 插件列表的中英文元数据
 ├── img/                    README 展示截图
-├── icon.svg                侧栏图标
+├── icon.png                侧栏图标
 ├── cordis.patch.yml        DSH bundle 插入点
 ├── scripts/                全量语法检查和凭据 key 修复工具
 ├── tests/                  安全边界、表格层与待提交编辑测试

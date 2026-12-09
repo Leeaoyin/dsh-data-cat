@@ -82,6 +82,9 @@ window.__ModuleLoader__.load({
       'source.database': ['默认数据库', 'Default database'],
       'source.databasePlaceholder': ['可选，例如 postgres 或 db0', 'Optional, for example postgres or db0'],
       'source.databaseHint': ['连接后会自动选中；也可以留空。', 'Selected automatically after connecting; optional.'],
+      'source.index': ['默认索引', 'Default index'],
+      'source.indexPlaceholder': ['可选，例如 my-index', 'Optional, for example my-index'],
+      'source.indexHint': ['连接后会自动选中一个索引；也可以留空。', 'An index is selected automatically after connecting; optional.'],
       'source.testSuccess': ['连接成功：{version} · {latency} ms', 'Connected: {version} · {latency} ms'],
       'source.testFailed': ['连接失败', 'Connection failed'],
       'source.storageNote': ['数据源元数据保存在 DSH_HOME/dshcat/datasources.json；密码由 DSH 凭据服务托管。', 'Source metadata is stored in DSH_HOME/dshcat/datasources.json; passwords are managed by the DSH credential store.'],
@@ -93,6 +96,7 @@ window.__ModuleLoader__.load({
       'source.connectionFailed': ['连接失败', 'Connection failed'],
 
       'tree.databases': ['数据库', 'Databases'],
+      'tree.indices': ['索引', 'Indices'],
       'tree.tables': ['表', 'Tables'],
       'tree.keys': ['键', 'Keys'],
       'tree.noDatabases': ['没有可用数据库', 'No databases'],
@@ -254,18 +258,28 @@ window.__ModuleLoader__.load({
       'ai.context': ['查询上下文', 'Context'],
       'ai.instance': ['实例', 'Instance'],
       'ai.database': ['数据库', 'Database'],
+      'ai.index': ['索引', 'Index'],
       'ai.selectSource': ['选择实例', 'Choose instance'],
       'ai.selectDatabase': ['选择数据库', 'Choose database'],
+      'ai.selectIndex': ['选择索引', 'Choose index'],
       'ai.placeholder': ['描述你想查询或修改的内容…', 'Describe what you want to query or change…'],
       'ai.placeholderFull': ['描述你想查询或修改的内容…\nEnter 发送，Shift+Enter 换行', 'Describe what you want to query or change…\nEnter to send, Shift+Enter for a new line'],
       'ai.send': ['发送', 'Send'],
       'ai.thinking': ['AI 正在思考…', 'AI is thinking…'],
       'ai.emptyTitle': ['从当前数据库开始', 'Start with the current database'],
+      'ai.emptyTitleIndex': ['从当前索引开始', 'Start with the current index'],
       'ai.emptyText': ['描述你想查询或修改的内容。AI 会读取当前库的结构；只读查询自动执行，写入需确认。', 'Describe what you want to query or change. The AI reads the current schema; reads run automatically and writes need confirmation.'],
+      'ai.emptyTextIndex': ['描述你想查询或修改的内容。AI 会读取当前索引的 mapping；只读查询自动执行，写入需确认。', 'Describe what you want to query or change. The AI reads the current index mapping; reads run automatically and writes need confirmation.'],
       'ai.composerHint': ['Enter 发送 · Shift+Enter 换行', 'Enter to send · Shift+Enter for a new line'],
       'ai.openPanel': ['打开 DshDataCat', 'Open DshDataCat'],
-      'ai.noSource': ['先选择一个数据源和数据库，AI 才能读取结构并生成查询。', 'Choose a data source and database so the AI can read the schema.'],
+      'ai.noSource': ['先选择一个数据源，并选择数据库或索引，AI 才能读取结构并生成查询。', 'Choose a data source and a database or index so the AI can read the schema.'],
       'ai.noSourceAction': ['在左侧数据源树中添加或连接一个实例。', 'Add or connect an instance in the data-source tree on the left.'],
+      'ai.noDatabase': ['先选择一个数据库，AI 才能读取结构并生成查询。', 'Choose a database so the AI can read the schema.'],
+      'ai.noDatabaseAction': ['在左侧数据源树中选择一个数据库。', 'Select a database in the data-source tree on the left.'],
+      'ai.noIndex': ['先选择一个索引，AI 才能读取 mapping 并生成查询。', 'Choose an index so the AI can read its mapping.'],
+      'ai.noIndexAction': ['在左侧数据源树中选择一个索引。', 'Select an index in the data-source tree on the left.'],
+      'ai.noScope': ['请先选择数据源和数据库。', 'Choose a data source and database first.'],
+      'ai.noScopeIndex': ['请先选择数据源和索引。', 'Choose a data source and index first.'],
       'ai.you': ['你', 'You'],
       'ai.assistant': ['DshDataCat AI', 'DshDataCat AI'],
       'ai.plan': ['建议执行的语句', 'Proposed statement'],
@@ -1096,7 +1110,10 @@ window.__ModuleLoader__.load({
         const state = store.get();
         const sourceId = options.sourceId || state.sourceId;
         const database = options.database || state.database;
-        if (!sourceId || !database) throw new ApiError('请先选择数据源和数据库。', 'no_context');
+        const source = state.sources.find(item => item.id === sourceId) || state.source;
+        if (!sourceId || !database) {
+          throw new ApiError(t(source?.kind === 'elasticsearch' ? 'ai.noScopeIndex' : 'ai.noScope'), 'no_context');
+        }
         const result = await request('sql.execute', {
           id: sourceId,
           database,
@@ -1143,7 +1160,9 @@ window.__ModuleLoader__.load({
 
       async function runPlayground(sql, confirmed = false) {
         const state = store.get();
-        if (!state.sourceId || !state.database) throw new ApiError('请先选择数据源和数据库。', 'no_context');
+        if (!state.sourceId || !state.database) {
+          throw new ApiError(t(state.source?.kind === 'elasticsearch' ? 'ai.noScopeIndex' : 'ai.noScope'), 'no_context');
+        }
         if (state.playground.running) return { ignored: true };
         store.set(state => ({ ...state, playground: { ...state.playground, running: true, error: null } }));
         try {
@@ -1287,7 +1306,13 @@ window.__ModuleLoader__.load({
         if (store.get().ai.busy) return;
         const state = store.get();
         if (!state.sourceId || !state.database) {
-          store.set(state => ({ ...state, ai: { ...state.ai, error: '请先选择数据源和数据库。' } }));
+          store.set(state => ({
+            ...state,
+            ai: {
+              ...state.ai,
+              error: t(state.source?.kind === 'elasticsearch' ? 'ai.noScopeIndex' : 'ai.noScope')
+            }
+          }));
           return;
         }
         const userMessage = { id: uniqueId(), role: 'user', text: clean };
@@ -1749,13 +1774,16 @@ window.__ModuleLoader__.load({
             setError(null);
           }
         })),
-        h(Field, { label: t('source.database'), hint: t('source.databaseHint') },
-          h('input', {
-            className: 'dc-input',
-            value: form.database,
-            placeholder: t('source.databasePlaceholder'),
-            onChange: event => update('database', event.target.value)
-          })),
+        h(Field, {
+          label: form.kind === 'elasticsearch' ? t('source.index') : t('source.database'),
+          hint: form.kind === 'elasticsearch' ? t('source.indexHint') : t('source.databaseHint')
+        },
+        h('input', {
+          className: 'dc-input',
+          value: form.database,
+          placeholder: form.kind === 'elasticsearch' ? t('source.indexPlaceholder') : t('source.databasePlaceholder'),
+          onChange: event => update('database', event.target.value)
+        })),
         initial?.hasPassword ? h('label', { className: 'dc-check dc-check-spaced' },
           h('input', {
             type: 'checkbox',
@@ -1943,7 +1971,7 @@ window.__ModuleLoader__.load({
               active ? h('div', { className: 'dc-tree-branch' },
                 state.sourceBusy ? h('div', { className: 'dc-tree-loading dc-tree-loading-indent' }, h(Spinner, { label: t('source.connecting') }), t('source.connecting')) : null,
                 canManageDatabases ? h('div', { className: 'dc-db-section' },
-                  h('span', { className: 'dc-db-section-label' }, t('db.databases')),
+                  h('span', { className: 'dc-db-section-label' }, source.kind === 'elasticsearch' ? t('tree.indices') : t('db.databases')),
                   h(IconButton, {
                     label: t('db.create'),
                     icon: 'plus',
@@ -3096,6 +3124,8 @@ window.__ModuleLoader__.load({
       const [confirm, setConfirm] = React.useState(null);
       const [confirmBusy, setConfirmBusy] = React.useState(false);
       const kind = state.source?.kind;
+      const scopeTerm = kind === 'elasticsearch' ? t('ai.index') : t('ai.database');
+      const scopePlaceholder = kind === 'elasticsearch' ? t('ai.selectIndex') : t('ai.selectDatabase');
       const isSqlKind = kind !== 'redis' && kind !== 'elasticsearch';
       const highlightedSql = React.useMemo(() => tokenizeSql(playground.sql, kind), [playground.sql, kind]);
       const placeholder = kind === 'redis'
@@ -3213,14 +3243,14 @@ window.__ModuleLoader__.load({
             h('option', { value: '' }, t('ai.selectSource')),
             state.sources.map(source => h('option', { key: source.id, value: source.id }, source.name)))),
           h('label', { className: 'dc-context-field' },
-            h('span', null, t('ai.database')),
+            h('span', null, scopeTerm),
             h('select', {
               className: 'dc-input dc-select-sm',
               value: state.database || '',
               disabled: playground.running,
               onChange: event => { void actions.selectDatabase(event.target.value); }
             },
-            h('option', { value: '' }, t('ai.selectDatabase')),
+            h('option', { value: '' }, scopePlaceholder),
             state.databases.map(database => h('option', { key: database.name, value: database.name }, database.name)))),
           state.sourceBusy ? h('span', { className: 'dc-context-loading' }, h(Spinner, { size: 14 }), t('source.connecting')) : null,
           h('span', { className: 'dc-context-spacer' }),
@@ -3372,7 +3402,7 @@ window.__ModuleLoader__.load({
       return parts.join(' · ') || t('ai.done');
     }
 
-    function PlanCard({ message, t, actions, onConfirm }) {
+    function PlanCard({ message, t, actions, onConfirm, scopeLabel = null }) {
       const plan = message.plan;
       if (!plan) return null;
       const danger = plan.risk === 'danger';
@@ -3381,7 +3411,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dc-plan-title' }, h(Icon, { name: 'terminal', size: 14 }), t('ai.plan')),
           h(RiskBadge, { risk: plan.risk, t })),
         h('pre', { className: 'dc-plan-sql' }, plan.sql),
-        plan.database ? h('div', { className: 'dc-plan-context' }, `${t('ai.instance')}: ${plan.sourceName || plan.sourceId} · ${t('ai.database')}: ${plan.database}`) : null,
+        plan.database ? h('div', { className: 'dc-plan-context' }, `${t('ai.instance')}: ${plan.sourceName || plan.sourceId} · ${scopeLabel || t('ai.database')}: ${plan.database}`) : null,
         plan.status === 'running' ? h('div', { className: 'dc-plan-status' }, h(Spinner, { size: 14 }), plan.auto ? t('ai.autoRunning') : t('ai.running')) : null,
         plan.status === 'done' ? h('div', { className: 'dc-plan-status dc-plan-status-done' },
           h(Icon, { name: 'check', size: 14 }), `${plan.auto ? t('ai.autoDone') : t('ai.done')}${plan.summary ? ` · ${formatPlanSummary(plan.summary, t)}` : ''}`,
@@ -3595,6 +3625,15 @@ window.__ModuleLoader__.load({
         void actions.aiSend(text);
       };
       const sourceName = state.source?.name || '';
+      const isIndexScope = state.source?.kind === 'elasticsearch';
+      const scopeTerm = isIndexScope ? t('ai.index') : t('ai.database');
+      const scopePlaceholder = isIndexScope ? t('ai.selectIndex') : t('ai.selectDatabase');
+      const noContextTitle = !state.sourceId
+        ? t('ai.noSource')
+        : isIndexScope ? t('ai.noIndex') : t('ai.noDatabase');
+      const noContextAction = !state.sourceId
+        ? t('ai.noSourceAction')
+        : isIndexScope ? t('ai.noIndexAction') : t('ai.noDatabaseAction');
       const canSend = Boolean(state.sourceId && state.database && !ai.busy);
       const model = ai.model || ai.provider;
       return h('div', { ref: rootRef, className: 'dc-ai-root' },
@@ -3648,14 +3687,14 @@ window.__ModuleLoader__.load({
             h('option', { value: '' }, t('ai.selectSource')),
             state.sources.map(source => h('option', { key: source.id, value: source.id }, source.name)))),
           h('label', { className: 'dc-ai-context-field' },
-            h('span', { className: 'dc-ai-context-caption' }, t('ai.database')),
+            h('span', { className: 'dc-ai-context-caption' }, scopeTerm),
             h('select', {
               className: 'dc-input dc-select-xs',
               value: state.database || '',
               disabled: ai.busy || state.playground.running || !state.sourceId,
               onChange: event => { void actions.selectDatabase(event.target.value); }
             },
-            h('option', { value: '' }, t('ai.selectDatabase')),
+            h('option', { value: '' }, scopePlaceholder),
             state.databases.map(database => h('option', { key: database.name, value: database.name }, database.name)))),
           state.sourceBusy ? h('span', { className: 'dc-ai-loading', title: t('source.connecting') }, h(Spinner, { size: 12 })) : null),
         state.error ? h('div', { className: 'dc-inline-error dc-ai-inline-error dc-ai-context-error' },
@@ -3663,10 +3702,10 @@ window.__ModuleLoader__.load({
           h('span', null, state.error),
           h(IconButton, { label: t('common.dismiss'), icon: 'close', size: 12, onClick: actions.clearError })) : null,
         !state.sourceId || !state.database ? h('div', { className: 'dc-ai-no-context' },
-          h(Icon, { name: 'database', size: 17 }),
+          h(Icon, { name: isIndexScope ? 'search' : 'database', size: 17 }),
           h('div', null,
-            h('strong', null, t('ai.noSource')),
-            h('span', null, t('ai.noSourceAction')))) : null,
+            h('strong', null, noContextTitle),
+            h('span', null, noContextAction))) : null,
         h('div', {
           ref: messagesRef,
           className: cx('dc-ai-messages', ai.messages.length === 0 && !ai.busy && 'dc-ai-messages-empty'),
@@ -3674,8 +3713,8 @@ window.__ModuleLoader__.load({
         },
           ai.messages.length === 0 ? h('div', { className: 'dc-ai-welcome' },
             h('div', { className: 'dc-ai-welcome-icon' }, h(Icon, { name: 'sparkles', size: 21 })),
-            h('strong', null, t('ai.emptyTitle')),
-            h('p', null, t('ai.emptyText'))) : null,
+            h('strong', null, t(isIndexScope ? 'ai.emptyTitleIndex' : 'ai.emptyTitle')),
+            h('p', null, t(isIndexScope ? 'ai.emptyTextIndex' : 'ai.emptyText'))) : null,
           ai.messages.map(message => message.role === 'system'
             ? h('div', { key: message.id, className: 'dc-ai-system-event', role: 'status' },
               h('div', { className: 'dc-ai-system-icon' }, h(Icon, { name: 'alert', size: 14 })),
@@ -3694,7 +3733,9 @@ window.__ModuleLoader__.load({
               size: 'sm',
               onClick: () => { void actions.aiSend(message.retry); }
             }, t('ai.retry')) : null,
-            message.plan ? h(PlanCard, { message, t, actions, onConfirm: value => setPlanConfirm(value) }) : null)),
+            message.plan ? h(PlanCard, {
+              message, t, actions, scopeLabel: scopeTerm, onConfirm: value => setPlanConfirm(value)
+            }) : null)),
           ai.busy ? h('div', { className: 'dc-ai-msg dc-ai-msg-assistant dc-ai-thinking-msg' },
             h('div', { className: 'dc-ai-msg-role' }, t('ai.assistant')),
             h('div', { className: 'dc-ai-msg-text dc-thinking' }, h(Spinner, { size: 13 }), t('ai.thinking'))) : null,
@@ -3720,7 +3761,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dc-ai-compose-foot' },
             h('span', { className: 'dc-ai-context-label' }, state.sourceId && state.database
               ? t('ai.contextLabel', { source: sourceName, database: state.database })
-              : t('ai.noSource')),
+              : noContextTitle),
             h(Button, {
               kind: 'primary',
               size: 'sm',

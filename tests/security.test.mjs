@@ -126,7 +126,7 @@ test('datasource passwords move to ctx.credentials and never reach JSON', async 
     assert.equal(raw.includes('urlsecret'), false);
     assert.equal(raw.includes('password'), false);
     assert.equal(credentials.records.size, 1);
-    assert.equal(credentials.records.get(`dshcat/${source.id}`).payload.password, 'fieldsecret');
+    assert.equal(credentials.records.get(credentialKeyFor(source.id)).payload.password, 'fieldsecret');
     assert.equal(store.get(source.id).password, 'fieldsecret');
     assert.equal(store.list()[0].hasPassword, true);
 
